@@ -1,10 +1,10 @@
-from monitoring.controller import MonitoringController
-from monitoring.record.trace.operation.operationevent import (
+from kieker.monitoring.controller import MonitoringController
+from kieker.monitoring.record.trace.operation.operationevent import (
     AfterOperationEvent,
     AfterOperationFailedEvent,
     BeforeOperationEvent,
 )
-from monitoring.traceregistry import TraceRegistry
+from kieker.monitoring.traceregistry import TraceRegistry
 
 monitoring_controller = MonitoringController()  # Singleton
 trace_reg = TraceRegistry()
