@@ -1,7 +1,7 @@
 
 from configparser import ConfigParser
 
-from monitoring.writer import DummyWriter, FileWriter, TCPWriter
+from kieker.monitoring.writer import DummyWriter, FileWriter, TCPWriter
 
 
 class WriterController:
@@ -20,8 +20,7 @@ class WriterController:
             if mode == 'tcp':
                 self.monitoring_writer = TCPWriter(config)
             elif mode == 'text':
-                self.monitoring_writer = FileWriter(
-                    config_parser.get('FileWriter', 'file_path'), [])
+                self.monitoring_writer = FileWriter(config, [])
             else:
                 self.monitoring_writer = DummyWriter()
         else:

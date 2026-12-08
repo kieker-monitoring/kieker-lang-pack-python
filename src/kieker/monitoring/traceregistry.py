@@ -1,6 +1,6 @@
 import threading
 
-from monitoring.record.trace.tracemetadata import TraceMetadata
+from kieker.monitoring.record.trace.tracemetadata import TraceMetadata
 
 lock = threading.Lock()
 thread_local = threading.local()

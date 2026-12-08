@@ -2,13 +2,16 @@
 import errno
 import os
 import socket as s
+import sys
 import threading
+from datetime import datetime, timezone
+from pathlib import Path
 from configparser import ConfigParser
 from struct import pack
 
-from monitoring.fileregistry import WriterRegistry
-from monitoring.serialization import BinarySerializer, Serializer
-from monitoring.util import TimeStamp, get_prefix
+from kieker.monitoring.fileregistry import WriterRegistry
+from kieker.monitoring.serialization import BinarySerializer, Serializer
+from kieker.monitoring.util import TimeStamp, get_prefix, FILE_PREFIX, MAP_FILENAME
 
 
 class DummyWriter:
@@ -39,15 +42,38 @@ class DummyWriter:
 class FileWriter:
     ''' This writer, is used to write the records directly into local files '''
 
-    def __init__(self, file_path, string_buffer):
-        self.file_path = file_path
+    def __init__(self, config, string_buffer):
+        config_parser = ConfigParser()
+        config_parser.read(config)
+        log_folder = self.build_kieker_log_folder(config)
+        self.log_folder_name = str(log_folder)
+        try:
+            log_folder.mkdir(parents=True, exist_ok=True)
+        except OSError as e:
+            raise RuntimeError("Error on creating Kieker's log directory.", e)
+        self.file_path = f"{self.log_folder_name}/kieker-0.dat"
         self.string_buffer = string_buffer
         self.serializer = Serializer(self.string_buffer)
         self.writer_registry = WriterRegistry(self)
-        self.map_file_writer = MappingFileWriter()
+        self.map_file_writer = MappingFileWriter(log_folder)
 
     def on_new_registry_entry(self, value, idee):
         self.map_file_writer.add(value, idee)
+
+    def build_kieker_log_folder(self, config):
+
+        utc_now = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+        current_date_str = f'{utc_now}-{time.get_time()}'
+
+        config_parser = ConfigParser()
+        config_parser.read(config)
+        host_name = config_parser.get('General', 'host_name')
+        controller_name = config_parser.get('General', 'controller_name')
+        custom_storage_path = config_parser.get('FileWriter', 'custom_storage_path')
+
+        filename = f"{FILE_PREFIX}-{current_date_str}-UTC-{host_name}-{controller_name}"
+
+        return Path(custom_storage_path) / filename
 
     def writeMonitoringRecord(self, record):
         __module = record.__class__.__module__
@@ -81,12 +107,12 @@ class FileWriter:
 
 class MappingFileWriter:
 
-    def __init__(self):
-        self.file_path = './record-map.log'
+    def __init__(self, log_folder):
+        self.map_file_path = f'{log_folder}/{MAP_FILENAME}'
 
-    def add(self, Id, class_name):
-        with open(self.file_path, 'a') as file:
-            write_string = f'$ {Id} = {class_name} \n'
+    def add(self, class_name, Id):
+        with open(self.map_file_path, 'a') as file:
+            write_string = f'${Id}={class_name}\n'
             file.write(write_string)
             file.close()
 

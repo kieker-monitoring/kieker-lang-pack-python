@@ -10,7 +10,7 @@ from importlib.abc import Loader, MetaPathFinder
 from importlib.util import spec_from_file_location
 from ast import ImportFrom, parse, alias, unparse, fix_missing_locations
 import os
-from tools.ModuleTransformer import ModuleTransformer
+from kieker.tools.ModuleTransformer import ModuleTransformer
 
 
 class InstrumentOnImportFinder(MetaPathFinder):
@@ -103,7 +103,8 @@ class InstLoader(Loader):
             "tools.aspect", "monitoring.record", "monitoring.record.trace",
             "monitoring.record.trace.operation",
             "monitoring.record.trace.operation.operationevent",
-            "monitoring.traceregistry", "monitoring.record.trace.tracemetadata"
+            "monitoring.traceregistry", "monitoring.record.trace.tracemetadata",
+            "common.record.misc.KiekerMetadataRecord"
         ]
 
         # Read module source code
@@ -117,11 +118,11 @@ class InstLoader(Loader):
         # parse and inject import of tools.aspect
         node = parse(data)
         if not self.is_empty:
-            import_node = ImportFrom(module="tools.aspect",
+            import_node = ImportFrom(module="kieker.tools.aspect",
                                      names=[alias(name="instrument")],
                                      level=0)
         else:
-            import_node = ImportFrom(module="tools.aspect",
+            import_node = ImportFrom(module="kieker.tools.aspect",
                                      names=[alias(name="instrument_empty")],
                                      level=0)
 

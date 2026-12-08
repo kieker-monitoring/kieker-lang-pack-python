@@ -1,5 +1,10 @@
 import time
+from typing import Final
 
+# The prefix of Kieker's record files.
+FILE_PREFIX: Final[str] = "kieker"
+# The name of Kieker's map files.
+MAP_FILENAME: Final[str] = "kieker.map"
 
 def get_prefix(class_name):
     events = [

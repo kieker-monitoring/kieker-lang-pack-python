@@ -3,13 +3,13 @@ import types
 import sys
 import decorator
 
-from monitoring.record.trace.operation.operationevent import (
+from kieker.monitoring.record.trace.operation.operationevent import (
     BeforeOperationEvent,
     AfterOperationEvent,
     AfterOperationFailedEvent,
 )
 
-import tools.const as con
+import kieker.tools.const as con
 
 
 @decorator.decorator

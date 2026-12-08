@@ -25,7 +25,7 @@ dependencies = [
 ]
 
 [tool.setuptools]
-package-dir = { "" = "kieker" }
+package-dir = { "" = "src" }
 
 [tool.setuptools.packages.find]
-where = ["kieker"]
+where = ["src"]
