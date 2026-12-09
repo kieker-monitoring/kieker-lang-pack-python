@@ -51,7 +51,9 @@ class FileWriter:
             log_folder.mkdir(parents=True, exist_ok=True)
         except OSError as e:
             raise RuntimeError("Error on creating Kieker's log directory.", e)
-        self.file_path = f"{self.log_folder_name}/kieker-0.dat"
+        self.counter = 0  # RotatingLogFilePoolHandler.java
+        self.file_extension_with_dot = '.dat'
+        self.file_path = f"{self.log_folder_name}/{self.request_file()}"
         self.string_buffer = string_buffer
         self.serializer = Serializer(self.string_buffer)
         self.writer_registry = WriterRegistry(self)
@@ -59,6 +61,12 @@ class FileWriter:
 
     def on_new_registry_entry(self, value, idee):
         self.map_file_writer.add(value, idee)
+
+    def request_file(self):
+        now = datetime.now(timezone.utc)
+        timestamp = now.strftime('%Y%m%d-%H%M%S') + f"{now.microsecond // 1000:03d}"
+        file_name = f"{FILE_PREFIX}-{timestamp}-UTC-{self.counter:03d}{self.file_extension_with_dot}"
+        return file_name
 
     def build_kieker_log_folder(self, config):
 
@@ -78,7 +86,7 @@ class FileWriter:
     def writeMonitoringRecord(self, record):
         __module = record.__class__.__module__
         __qualname = record.__class__.__qualname__
-        record_class_name = __module + __qualname
+        record_class_name = __module + '.' + __qualname
         self.writer_registry.register(record_class_name)
         self._serialize(record, self.writer_registry.get_id(record_class_name))
 

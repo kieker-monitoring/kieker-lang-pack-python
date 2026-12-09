@@ -1,4 +1,5 @@
 import logging
+import socket
 from abc import ABC, abstractmethod
 
 from kieker.monitoring.util import TimeStamp
@@ -48,6 +49,7 @@ class MonitoringController:
                 config)
             MonitoringController.__inst.timesource_ctrl = TimeSourceController(
                 TimeStamp())
+            MonitoringController.__inst.state_ctrl = StateController(config)
         return MonitoringController.__inst
 
     def new_monitoring_record(self, record):
@@ -55,6 +57,13 @@ class MonitoringController:
         # This method is the same as
         # MonitoringController.__inst.write_ctrl.new_monitoring_record
         return self.write_ctrl.new_monitoring_record(record)
+
+    @classmethod
+    def get_instance(cls):
+        return cls.__inst
+
+    def get_hostname(self):
+        self.get_instance().state_ctrl.get_hostname()
 
 
 # This class can/should be removed since it does not provide something
@@ -76,3 +85,26 @@ class TimeSourceController(AbstractController):
 
     def get_time(self):
         return self.time_source.get_time()
+
+class StateController(AbstractController):
+
+    def __init__(self, config=None):
+        self.logger = logging.getLogger(f'{self.__class__.__module__}.{self.__class__.__qualname__}')
+        hostname_tmp = '<UNKNOWN>'
+        try:
+            hostname_tmp = socket.gethostname()
+        except OSError as e:
+            self.logger.info('Failed to retrieve hostname', e)
+        self.hostname = hostname_tmp
+
+    def get_hostname(self):
+        return self.hostname
+
+    def initialize(self):
+        pass
+
+    def cleanup(self):
+        pass
+
+    def toString(self):
+        pass
