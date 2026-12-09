@@ -100,11 +100,15 @@ class InstLoader(Loader):
     def exec_module(self, module):
 
         ex = [
-            "tools.aspect", "monitoring.record", "monitoring.record.trace",
-            "monitoring.record.trace.operation",
-            "monitoring.record.trace.operation.operationevent",
-            "monitoring.traceregistry", "monitoring.record.trace.tracemetadata",
-            "common.record.misc.KiekerMetadataRecord"
+            "kieker.tools.aspect", "kieker.monitoring.record",
+            "kieker.monitoring.record.trace",
+            "kieker.monitoring.record.trace.operation",
+            "kieker.monitoring.record.trace.operation.operationevent",
+            "kieker.monitoring.traceregistry",
+            "kieker.monitoring.record.trace.tracemetadata",
+            "kieker.common.record.flow.trace.TraceMetadata",
+            "kieker.common.record.flow.trace.ApplicationTraceMetadata",
+            "kieker.common.record.misc.KiekerMetadataRecord"
         ]
 
         # Read module source code
