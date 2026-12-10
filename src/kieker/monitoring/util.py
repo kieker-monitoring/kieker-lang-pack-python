@@ -25,7 +25,12 @@ def get_prefix(class_name):
 
 
 class TimeStamp:
+    def __init__(self) -> None:
+        self.epoch_ns: int = time.time_ns()
+        self._start_monotonic_ns: int = time.monotonic_ns()
 
-    def get_time(self):
-        timestamp = time.time_ns()
-        return timestamp
+    def get_time(self) -> int:
+        return self.epoch_ns + (time.monotonic_ns() - self._start_monotonic_ns)
+
+    def get_delta(self) -> int:
+        return time.monotonic_ns() - self._start_monotonic_ns

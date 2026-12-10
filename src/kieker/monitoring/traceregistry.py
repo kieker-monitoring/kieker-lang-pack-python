@@ -36,7 +36,8 @@ class TraceRegistry:
             # IF WE DO IT THE NORMAL WAY.
             tmp = self.next_trace_id
             self.next_trace_id = tmp + 1
-            result = self.next_trace_id
+            #result = self.next_trace_id
+            result = tmp
         return 0 | result
 
     def get_and_remove_parent_trace_id(self, thread):

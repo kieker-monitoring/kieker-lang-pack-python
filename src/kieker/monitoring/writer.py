@@ -88,8 +88,9 @@ class FileWriter:
         __module = record.__class__.__module__
         __qualname = record.__class__.__qualname__
         record_class_name = __module + '.' + __qualname
-        self.writer_registry.register(record_class_name)
-        self._serialize(record, self.writer_registry.get_id(record_class_name))
+        #self.writer_registry.register(record_class_name)
+        self.writer_registry.register(__module)
+        self._serialize(record, self.writer_registry.get_id(__module))
 
     def _serialize(self, record, idee):
         # fetch record line
