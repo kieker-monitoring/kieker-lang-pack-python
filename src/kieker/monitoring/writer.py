@@ -58,6 +58,7 @@ class FileWriter:
         self.serializer = Serializer(self.string_buffer)
         self.writer_registry = WriterRegistry(self)
         self.map_file_writer = MappingFileWriter(log_folder)
+        self.auto_set_logging_timestamp = False
 
     def on_new_registry_entry(self, value, idee):
         self.map_file_writer.add(value, idee)
@@ -92,8 +93,9 @@ class FileWriter:
 
     def _serialize(self, record, idee):
         # fetch record line
-        header = f'{idee};'
+        header = f'${idee};'
         self.string_buffer.append(header)
+        self.serializer.put_long(time.get_time())
         record.serialize(self.serializer)
         write_string = ''.join(map(str, self.string_buffer)) + '\n'
         # clear buffer

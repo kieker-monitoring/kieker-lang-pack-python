@@ -1,9 +1,7 @@
 from kieker.monitoring.controller import MonitoringController
-from kieker.monitoring.record.trace.operation.operationevent import (
-    AfterOperationEvent,
-    AfterOperationFailedEvent,
-    BeforeOperationEvent,
-)
+from kieker.common.record.flow.trace.operation.AfterOperationEvent import AfterOperationEvent
+from kieker.common.record.flow.trace.operation.AfterOperationFailedEvent import AfterOperationFailedEvent
+from kieker.common.record.flow.trace.operation.BeforeOperationEvent import BeforeOperationEvent
 from kieker.monitoring.traceregistry import TraceRegistry
 
 monitoring_controller = MonitoringController()  # Singleton

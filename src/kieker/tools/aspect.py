@@ -3,11 +3,9 @@ import types
 import sys
 import decorator
 
-from kieker.monitoring.record.trace.operation.operationevent import (
-    BeforeOperationEvent,
-    AfterOperationEvent,
-    AfterOperationFailedEvent,
-)
+from kieker.common.record.flow.trace.operation.AfterOperationEvent import AfterOperationEvent
+from kieker.common.record.flow.trace.operation.AfterOperationFailedEvent import AfterOperationFailedEvent
+from kieker.common.record.flow.trace.operation.BeforeOperationEvent import BeforeOperationEvent
 
 import kieker.tools.const as con
 
