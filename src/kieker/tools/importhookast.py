@@ -99,26 +99,17 @@ class InstLoader(Loader):
 
     def exec_module(self, module):
 
-        ex = [
-            "kieker.tools.aspect", "kieker.monitoring.record",
-            "kieker.common.record.flow.trace",
-            "kieker.common.record.flow.trace.operation",
-            "kieker.common.record.flow.trace.operation.BeforeOperationEvent",
-            "kieker.common.record.flow.trace.operation.AfterOperationEvent",
-            "kieker.common.record.flow.trace.operation.AfterOperationFailedEvent",
-            "kieker.common.traceregistry",
-            "kieker.common.record.trace.tracemetadata",
-            "kieker.common.record.flow.trace.TraceMetadata",
-            "kieker.common.record.flow.trace.ApplicationTraceMetadata",
-            "kieker.common.record.misc.KiekerMetadataRecord"
-        ]
+        ex = []
+        ex_prefixes = ('kieker.')
 
         # Read module source code
         with open(self.filename) as f:
             data = f.read()
         # If the module should not be instrumented
         # execute it normally
-        if module.__name__ in self.ignore_list or module.__name__ in ex:
+        if (module.__name__ in self.ignore_list
+            or module.__name__ in ex
+            or module.__name__.startswith(ex_prefixes)):
             exec(data, vars(module))
             return
         # parse and inject import of tools.aspect
