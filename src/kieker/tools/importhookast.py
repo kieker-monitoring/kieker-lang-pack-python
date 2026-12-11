@@ -6,7 +6,8 @@ Created on Thu Jul 28 13:24:25 2022
 @author: serafim
 """
 
-from importlib.abc import Loader, MetaPathFinder
+from importlib.abc import MetaPathFinder
+from importlib.machinery import SourceFileLoader
 from importlib.util import spec_from_file_location
 from ast import ImportFrom, parse, alias, unparse, fix_missing_locations
 import os
@@ -21,7 +22,7 @@ class InstrumentOnImportFinder(MetaPathFinder):
     '''
 
     def __init__(self,
-                 ignore_list=[],
+                 allowed_packages=[],
                  instrument_pattern=None,
                  empty: bool = False,
                  debug_on: bool = False,
@@ -30,7 +31,7 @@ class InstrumentOnImportFinder(MetaPathFinder):
         self.__pattern = instrument_pattern
         self.debug_on: bool = debug_on
         self.debug_detail: bool = debug_detail
-        self.ignore_list: list = ignore_list
+        self.allowed_packages: list = allowed_packages
         self.empty: bool = empty
         try:
             self._site_paths = tuple(site.getsitepackages())
@@ -45,7 +46,6 @@ class InstrumentOnImportFinder(MetaPathFinder):
                 os.path.realpath(sysconfig.get_path("stdlib")),
                 os.path.realpath(sysconfig.get_path("platstdlib")),
                 )
-        self._allowed_packages = ["parcels", "uxsim"]
 
     def _is_excluded(self, module_name, filename):
         top = module_name.partition(".")[0]
@@ -53,12 +53,12 @@ class InstrumentOnImportFinder(MetaPathFinder):
         if top in ("kieker"):
             return True
         filename = os.path.realpath(filename)
+        # site-packages: only instrument allowlisted packages
+        if filename.startswith(self._site_paths):
+            return top not in self.allowed_packages
         # stdlib: never instrument
         if filename.startswith(self._stdlib_paths):
             return True
-        # site-packages: only instrument allowlisted packages
-        if filename.startswith(self._site_paths):
-            return top not in self._allowed_packages
         # outside site-packages
         return False
 
@@ -99,20 +99,19 @@ class InstrumentOnImportFinder(MetaPathFinder):
             spec = spec_from_file_location(
                 fullname,
                 filename,
-                loader=InstLoader(filename, self.empty, self.ignore_list,
-                                  self.debug_on),
+                loader=InstLoader(fullname, filename, self.empty, self.debug_on),
                 submodule_search_locations=[directory] if os.path.isdir(directory) else None)
             self.__item_list.append((fullname, spec))
             return spec
         return None
 
 
-class InstLoader(Loader):
+class InstLoader(SourceFileLoader):
 
-    def __init__(self, filename, is_empty, ignore_list, debug: bool = False):
+    def __init__(self, fullname, filename, is_empty, debug: bool = False):
+        super().__init__(fullname, filename)
         self.filename = filename
         self.debug_on: bool = debug
-        self.ignore_list = ignore_list
         self.is_empty = is_empty
 
     def create_module(self, spec):
@@ -120,17 +119,10 @@ class InstLoader(Loader):
 
     def exec_module(self, module):
 
-        ex = []
-
         # Read module source code
         with open(self.filename) as f:
             data = f.read()
-        # If the module should not be instrumented
-        # execute it normally
-        if (module.__name__ in self.ignore_list
-            or module.__name__ in ex):
-            exec(data, vars(module))
-            return
+
         # parse and inject import of tools.aspect
         node = parse(data)
         if not self.is_empty:
