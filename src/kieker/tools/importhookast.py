@@ -11,6 +11,7 @@ from importlib.util import spec_from_file_location
 from ast import ImportFrom, parse, alias, unparse, fix_missing_locations
 import os
 import site
+import sysconfig
 from kieker.tools.ModuleTransformer import ModuleTransformer
 
 
@@ -31,6 +32,35 @@ class InstrumentOnImportFinder(MetaPathFinder):
         self.debug_detail: bool = debug_detail
         self.ignore_list: list = ignore_list
         self.empty: bool = empty
+        try:
+            self._site_paths = tuple(site.getsitepackages())
+        except AttributeError:
+            self._site_paths = (os.path.join(sys.prefix, "lib"),)
+        try:
+            self._site_paths += (site.getusersitepackages(),)
+        except AttributeError:
+            pass
+        self._site_paths = tuple(os.path.realpath(p) for p in self._site_paths)
+        self._stdlib_paths = (
+                os.path.realpath(sysconfig.get_path("stdlib")),
+                os.path.realpath(sysconfig.get_path("platstdlib")),
+                )
+        self._allowed_packages = ["parcels", "uxsim"]
+
+    def _is_excluded(self, module_name, filename):
+        top = module_name.partition(".")[0]
+        # never instrument kieker's own machinery
+        if top in ("kieker"):
+            return True
+        filename = os.path.realpath(filename)
+        # stdlib: never instrument
+        if filename.startswith(self._stdlib_paths):
+            return True
+        # site-packages: only instrument allowlisted packages
+        if filename.startswith(self._site_paths):
+            return top not in self._allowed_packages
+        # outside site-packages
+        return False
 
     @property
     def item_list(self) -> list:
@@ -53,7 +83,12 @@ class InstrumentOnImportFinder(MetaPathFinder):
             path = [os.getcwd()]
         for e in path:
             directory = os.path.join(e, name)
-
+            filename = (os.path.join(directory, "__init__.py")
+                        if os.path.isdir(directory) else directory + ".py")
+            if not os.path.exists(filename):
+                continue
+            if self._is_excluded(fullname, filename):
+                continue
             if self._matches_pattern(directory):
                 if self.debug_detail:
                     print(f'Instrumenting {directory}')
@@ -61,29 +96,14 @@ class InstrumentOnImportFinder(MetaPathFinder):
                 if self.debug_on:
                     print(f'{directory} does not match pattern. Skipping.')
                 continue
-
-            if os.path.isdir(directory):
-                filename = os.path.join(directory, "__init__.py")
-                spec = spec_from_file_location(
-                    fullname,
-                    filename,
-                    loader=InstLoader(filename, self.empty, self.ignore_list,
-                                      self.debug_on),
-                    submodule_search_locations=[directory])
-            else:
-                filename = directory + ".py"
-                spec = spec_from_file_location(
-                    fullname,
-                    filename,
-                    loader=InstLoader(filename, self.empty, self.ignore_list,
-                                      self.debug_on),
-                    submodule_search_locations=None)
-
-            if os.path.exists(filename):
-                self.__item_list.append((fullname, spec))
-                return spec
-            else:
-                del spec
+            spec = spec_from_file_location(
+                fullname,
+                filename,
+                loader=InstLoader(filename, self.empty, self.ignore_list,
+                                  self.debug_on),
+                submodule_search_locations=[directory] if os.path.isdir(directory) else None)
+            self.__item_list.append((fullname, spec))
+            return spec
         return None
 
 
@@ -94,22 +114,6 @@ class InstLoader(Loader):
         self.debug_on: bool = debug
         self.ignore_list = ignore_list
         self.is_empty = is_empty
-        self._site_paths = tuple(site.getsitepackages())
-        try:
-            self._site_paths += (site.getusersitepackages(),)
-        except AttributeError:
-            pass
-        self._allowed_packages = ["parcels", "uxsim"]
-
-    def _is_excluded(self, module_name, filename):
-        # never instrument kieker's own machinery
-        if module_name.partition(".")[0] in ("kieker"):
-            return True
-        # inside site-packages: only instrument allowlisted packages
-        if filename.startswith(self._site_paths):
-            return module_name.partition(".")[0] not in self._allowed_packages
-        # outside site-packages
-        return False
 
     def create_module(self, spec):
         return None
@@ -117,7 +121,6 @@ class InstLoader(Loader):
     def exec_module(self, module):
 
         ex = []
-        ex_prefixes = ('kieker.')
 
         # Read module source code
         with open(self.filename) as f:
@@ -125,8 +128,7 @@ class InstLoader(Loader):
         # If the module should not be instrumented
         # execute it normally
         if (module.__name__ in self.ignore_list
-            or module.__name__ in ex
-            or self._is_excluded(module.__name__, self.filename)):
+            or module.__name__ in ex):
             exec(data, vars(module))
             return
         # parse and inject import of tools.aspect
