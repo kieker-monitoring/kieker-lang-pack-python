@@ -10,6 +10,7 @@ from importlib.abc import Loader, MetaPathFinder
 from importlib.util import spec_from_file_location
 from ast import ImportFrom, parse, alias, unparse, fix_missing_locations
 import os
+import site
 from kieker.tools.ModuleTransformer import ModuleTransformer
 
 
@@ -93,6 +94,22 @@ class InstLoader(Loader):
         self.debug_on: bool = debug
         self.ignore_list = ignore_list
         self.is_empty = is_empty
+        self._site_paths = tuple(site.getsitepackages())
+        try:
+            self._site_paths += (site.getusersitepackages(),)
+        except AttributeError:
+            pass
+        self.allowed_packages = ["parcels", "uxsim"]
+
+    def _is_excluded(self, module_name, filename):
+        # never instrument kieker's own machinery
+        if module_name.partition(".")[0] in ("kieker"):
+            return True
+        # inside site-packages: only instrument allowlisted packages
+        if filename.startswith(self._site_paths):
+            return module_name.partition(".")[0] not in self._allowed_packages
+        # outside site-packages
+        return False
 
     def create_module(self, spec):
         return None
@@ -109,7 +126,7 @@ class InstLoader(Loader):
         # execute it normally
         if (module.__name__ in self.ignore_list
             or module.__name__ in ex
-            or module.__name__.startswith(ex_prefixes)):
+            or self._is_excluded(module.__name__, self.filename)):
             exec(data, vars(module))
             return
         # parse and inject import of tools.aspect
