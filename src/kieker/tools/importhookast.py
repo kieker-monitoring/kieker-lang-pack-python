@@ -13,6 +13,7 @@ from ast import ImportFrom, parse, alias, unparse, fix_missing_locations
 import os
 import site
 import sysconfig
+import linecache
 from kieker.tools.ModuleTransformer import ModuleTransformer
 
 
@@ -156,7 +157,14 @@ class InstLoader(SourceFileLoader):
             if self.debug_on:
                 # TODO: create log file o.s.
                 print(module.__name__)
-            exec(data, vars(module))
+            linecache.cache[self.filename] = (
+                    len(data), None,
+                    [line + "\n" for line in data.splitlines()],
+                    self.filename,
+                    )
+            code = compile(data, self.filename, "exec")
+            exec(code, vars(module))
+            #exec(data, vars(module))
 
         except Exception as e:
             # TODO: Meaningful exeception handling if any needed
