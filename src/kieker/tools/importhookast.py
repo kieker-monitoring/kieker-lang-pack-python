@@ -99,7 +99,7 @@ class InstLoader(Loader):
             self._site_paths += (site.getusersitepackages(),)
         except AttributeError:
             pass
-        self.allowed_packages = ["parcels", "uxsim"]
+        self._allowed_packages = ["parcels", "uxsim"]
 
     def _is_excluded(self, module_name, filename):
         # never instrument kieker's own machinery
