@@ -14,7 +14,7 @@ Prerequisites:
 1. clone this repository
 2. cd ./kieker-lang-pack-python
 3. run python3 -m build 
-4. pip install dist/kieker-monitoring-for-python-0.0.10.tar.gz
+4. pip install dist/kieker-monitoring-for-python-0.0.11.tar.gz
 
 ## Instrumentation
 
